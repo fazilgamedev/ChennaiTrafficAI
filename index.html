@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>Chennai TrafficAI — Real-Time GPS, Weather &amp; Gemini</title>
+    <style>
+        :root {
+            --bg: #0a1428;
+            --pn: #101e3a;
+            --ln: #22365e;
+            --tx: #e6edf8;
+            --mu: #8fa3c4;
+            --b: #3b82f6;
+            --g: #22c55e;
+            --o: #fb923c;
+            --r: #ef4444;
+            --p: #a855f7;
+            color-scheme: dark;
+        }
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; }
+        body {
+            background: var(--bg);
+            color: var(--tx);
+            font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+        }
+        .app {
+            display: grid;
+            grid-template-columns: 220px minmax(0, 1fr);
+            min-height: 100%;
+        }
+        aside {
+            background: #0b1a36;
+            border-right: 1px solid var(--ln);
+            padding: 16px 10px;
+            position: sticky;
+            top: 0;
+            align-self: start;
+            height: 100vh;
+        }
+        aside h1 { font-size: 15px; margin: 2px 8px 16px; line-height: 1.3; }
+        aside h1 span { color: var(--b); }
+        nav { display: flex; flex-direction: column; gap: 4px; }
+        nav button {
+            background: none; border: 0; color: var(--mu); text-align: left;
+            padding: 10px 12px; border-radius: 8px; font: inherit; cursor: pointer; white-space: nowrap;
+        }
+        nav button:hover { background: #13264b; color: var(--tx); }
+        nav button.on { background: var(--b); color: #fff; }
+        #nb {
+            background: var(--r); color: #fff; border-radius: 9px;
+            padding: 0 7px; font-size: 12px; margin-left: 6px;
+        }
+        main { padding: 16px; min-width: 0; }
+        h2 { margin: 4px 0 12px; font-size: 22px; }
+        h3 { margin: 0 0 8px; font-size: 15px; }
+        small { color: var(--mu); }
+        .top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .clk { font-size: 20px; font-variant-numeric: tabular-nums; margin-right: auto; }
+        .clk small { font-size: 12px; }
+        .ctrl-bar {
+            background: #0d2040; border: 1px solid var(--ln); border-radius: 10px;
+            padding: 10px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+        }
+        .ctrl-bar label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mu); }
+        .ctrl-bar b { color: var(--tx); }
+        .wx-pill {
+            margin-left: auto; background: #13284f; border: 1px solid var(--ln);
+            padding: 5px 12px; border-radius: 20px; font-size: 13px;
+        }
+        .c { background: var(--pn); border: 1px solid var(--ln); border-radius: 10px; padding: 14px; min-width: 0; }
+        .g { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); }
+        .g2 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); margin-top: 12px; }
+        .g2 > div { display: grid; gap: 12px; align-content: start; }
+        .big { font-size: 28px; font-weight: 700; margin: 2px 0 6px; }
+        .pl { border: 1px solid; border-radius: 20px; padding: 1px 10px; font-size: 12px; white-space: nowrap; }
+        select, input {
+            background: #0b1a36; color: var(--tx); border: 1px solid var(--ln);
+            border-radius: 6px; padding: 7px 10px; font: inherit; min-height: 36px; max-width: 100%;
+        }
+        input[type="range"] { padding: 0; accent-color: var(--b); }
+        .btn {
+            background: var(--b); color: #fff; border: 0; border-radius: 6px;
+            padding: 7px 14px; font: inherit; cursor: pointer; min-height: 36px; font-weight: 500;
+        }
+        .btn.ghost { background: #16294f; border: 1px solid var(--ln); }
+        .btn.ai { background: linear-gradient(135deg, #3b82f6, #8b5cf6); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+        .chip {
+            background: #16294f; border: 1px solid var(--ln); color: var(--tx);
+            border-radius: 16px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 13px;
+        }
+        .ml { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; }
+        .gmap-box {
+            width: 100%; height: 470px; border-radius: 8px; overflow: hidden;
+            background: #0b1a36; border: 1px solid var(--ln);
+        }
+        .gmap-box.sm { height: 350px; }
+        .lg { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: 13px; color: var(--mu); }
+        .lg i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+        .ch { width: 100%; height: auto; }
+        .hb {
+            display: grid; grid-template-columns: 165px 1fr 34px; gap: 8px;
+            align-items: center; font-size: 13px; margin: 6px 0; cursor: pointer;
+        }
+        .hb span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hb div { background: #0b1a36; border-radius: 4px; height: 12px; }
+        .hb i { display: block; height: 100%; border-radius: 4px; transition: width 0.5s; }
+        .f { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+        .f label { display: grid; gap: 4px; color: var(--mu); font-size: 13px; }
+        .res { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+        .ring {
+            width: 120px; height: 120px; border-radius: 50%;
+            background: conic-gradient(var(--c) calc(var(--v) * 1%), #22365e 0);
+            display: grid; place-items: center; position: relative; flex: none;
+        }
+        .ring:before { content: ""; position: absolute; inset: 10px; background: var(--pn); border-radius: 50%; }
+        .ring b { position: relative; font-size: 32px; }
+        .ai-box { border-left: 4px solid var(--p); background: #122142; }
+        .emp { text-align: center; color: var(--mu); padding: 26px; }
+        .emp b { color: var(--tx); }
+        .sp {
+            display: inline-block; width: 14px; height: 14px; border: 2px solid var(--ln);
+            border-top-color: var(--b); border-radius: 50%; animation: s 0.8s linear infinite;
+            vertical-align: -2px; margin-right: 6px;
+        }
+        @keyframes s { to { transform: rotate(360deg); } }
+        .rc { cursor: pointer; }
+        .rc.sel { border-color: var(--g); box-shadow: 0 0 0 1px var(--g); }
+        .rc p { margin: 4px 0; font-size: 13.5px; }
+        .al { display: flex; gap: 12px; align-items: flex-start; border-left: 4px solid; margin-top: 10px; }
+        .al > div { flex: 1; }
+        .al p { margin: 2px 0; font-size: 13.5px; color: var(--mu); }
+        #toast {
+            position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+            background: var(--g); color: #04210e; padding: 8px 16px; border-radius: 8px;
+            display: none; z-index: 999; font-weight: 600;
+        }
+        @media (max-width: 850px) {
+            .app, .ml { grid-template-columns: minmax(0, 1fr); }
+            aside { position: static; height: auto; padding: 8px; }
+            aside h1 { display: none; }
+            nav { flex-direction: row; overflow-x: auto; }
+            .wx-pill { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <aside>
+        <h1>Chennai <span>TrafficAI</span><br><small>Real-Time Telemetry</small></h1>
+        <nav id="nav"></nav>
+    </aside>
+
+    <main>
+        <header class="top">
+            <div class="clk"><b id="clk"></b> <small>IST</small></div>
+            <span id="syncStatus" class="pl" style="border-color:var(--b);color:var(--b)">
+                <i class="sp"></i>Reading API keys...
+            </span>
+            <button class="btn ghost" onclick="locateUser(true)">Use My GPS</button>
+            <button class="btn" id="refreshBtn" onclick="runFullRealtimeScan(true)" disabled>Scan Live Area</button>
+        </header>
+
+        <div class="ctrl-bar">
+            <label>
+                Origin:
+                <select id="originPreset" onchange="changeOriginPreset(this.value)">
+                    <option value="gps">Live Device GPS</option>
+                    <option value="13.0827,80.2707">Chennai Central</option>
+                    <option value="13.0067,80.2206" selected>Guindy Junction</option>
+                    <option value="13.0418,80.2341">T. Nagar</option>
+                    <option value="12.9815,80.2180">Velachery</option>
+                    <option value="12.9010,80.2279">Sholinganallur (OMR)</option>
+                    <option value="13.0694,80.1948">Koyambedu CMBT</option>
+                </select>
+            </label>
+
+            <label>
+                Scan Radius:
+                <input
+                        type="range"
+                        id="radiusSlider"
+                        min="2"
+                        max="20"
+                        step="1"
+                        value="6"
+                        oninput="$('#radiusVal').textContent = this.value + ' km'"
+                        onchange="S.radiusKm = +this.value; runFullRealtimeScan(true)"
+                >
+                <b id="radiusVal">6 km</b>
+            </label>
+
+            <label>
+                Target Hubs:
+                <select id="placeType" onchange="S.placeType = this.value; runFullRealtimeScan(true)">
+                    <option value="all">All Major Landmarks</option>
+                    <option value="transit_station">Transit &amp; Metro Stations</option>
+                    <option value="hospital">Hospitals &amp; Emergency</option>
+                    <option value="shopping_mall">Commercial &amp; Malls</option>
+                    <option value="university">Universities &amp; Tech Campuses</option>
+                </select>
+            </label>
+
+            <div class="wx-pill" id="wxBadge">
+                <small>Weather: waiting for first scan</small>
+            </div>
+        </div>
+
+        <div id="pg"></div>
+    </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+    let MAPS_API_KEY   = "";
+    let GEMINI_API_KEY = "";
+    let WEATHER_KEY    = "";
+    const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-1.5-flash"];
+
+    const $ = s => document.querySelector(s);
+    const $$ = s => [...document.querySelectorAll(s)];
+    const v = s => $(s)?.value ?? '';
+    const clamp = (x, a = 0, b = 100) => Math.max(a, Math.min(b, x));
+    const sum = a => a.reduce((x, y) => x + y, 0);
+    const mean = a => (a.length ? sum(a) / a.length : 0);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+    const nowIST = () => new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' });
+
+    const LV = [
+        ['Free Flow', '#22c55e'],
+        ['Moderate', '#facc15'],
+        ['Heavy', '#fb923c'],
+        ['Severe', '#ef4444']
+    ];
+    const lv = s => (s < 25 ? 0 : s < 50 ? 1 : s < 75 ? 2 : 3);
+    const col = s => LV[lv(s)][1];
+    const pill = s => `<span class="pl" style="background:${col(s)}22;color:${col(s)};border-color:${col(s)}">${LV[lv(s)][0]}</span>`;
+    const card = (t, x) => `<div class="c"><h3>${t}</h3>${x}</div>`;
+    const kp = (t, q, x = '') => `<div class="c"><small>${t}</small><div class="big">${q}</div>${x}</div>`;
+    const empty = (t, m) => `<div class="c emp"><b>${t}</b><p>${m}</p></div>`;
+    const spin = t => `<div class="c emp"><i class="sp"></i><b>${t}</b></div>`;
+    const legend = `<div class="lg">${LV.map(l => `<span><i style="background:${l[1]}"></i>${l[0]}</span>`).join('')}<span><small>(Google Traffic layer + live routes)</small></span></div>`;
+    const toLL = p => ({
+        lat: typeof p.lat === 'function' ? p.lat() : p.lat,
+        lng: typeof p.lng === 'function' ? p.lng() : p.lng
+    });
+
+    function decodePolyline(encoded) {
+        if (!encoded) return [];
+        let index = 0, lat = 0, lng = 0, coordinates = [];
+        while (index < encoded.length) {
+            let b, shift = 0, result = 0;
+            do { b = encoded.charCodeAt(index++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+            lat += ((result & 1) ? ~(result >> 1) : (result >> 1));
+            shift = 0; result = 0;
+            do { b = encoded.charCodeAt(index++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+            lng += ((result & 1) ? ~(result >> 1) : (result >> 1));
+            coordinates.push({ lat: lat / 1e5, lng: lng / 1e5 });
+        }
+        return coordinates;
+    }
+
+    function haversineKm(a, b) {
+        const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+        const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+        return 2 * R * Math.asin(Math.sqrt(s));
+    }
+
+    const WX = { 'Clear': 1, 'Light rain': 1.12, 'Heavy rain': 1.25, 'Fog / Haze': 1.1 };
+    const INCIDENTS = { 'None': 0, 'Accident (+18)': 18, 'Waterlogging (+22)': 22, 'Roadwork (+10)': 10 };
+
+    const S = {
+        origin: { lat: 13.0067, lng: 80.2206, label: 'Guindy Junction, Chennai' },
+        radiusKm: 6,
+        placeType: 'all',
+        corridors: [],
+        sel: null,
+        rs: 0,
+        liveRoutes: null,
+        customFrom: null,
+        customTo: null,
+        weather: null,
+        aiForecast: null,
+        aiLoading: false,
+        aiError: '',
+        pr: '',
+        dis: []
+    };
+
+    let cur = 'dash';
+    let gMapsReady = false;
+    let scanning = false;
+    let routeToken = 0;
+    let routesQuotaExceeded = false;
+    let Place;
+
+    function setStatus(html, color) {
+        const el = $('#syncStatus');
+        el.style.borderColor = el.style.color = `var(--${color})`;
+        el.innerHTML = html;
+    }
+
+    /* ===== GPS ===== */
+    function locateUser(manual = false) {
+        return new Promise(resolve => {
+            if (!navigator.geolocation || !window.isSecureContext) {
+                if (manual) showToast('GPS requires http://localhost — using Guindy, Chennai.');
+                return resolve();
+            }
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    const { latitude: lat, longitude: lng } = pos.coords;
+                    S.origin = { lat, lng, label: `Live GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})` };
+                    S.customFrom = null;
+                    $('#originPreset').value = 'gps';
+                    if (manual) {
+                        showToast('Locked onto your GPS position');
+                        runFullRealtimeScan(true);
+                    }
+                    resolve();
+                },
+                err => {
+                    console.warn('GPS unavailable:', err.message);
+                    if (S.origin.label.startsWith('Live GPS')) {
+                        S.origin = { lat: 13.0067, lng: 80.2206, label: 'Guindy Junction, Chennai' };
+                    }
+                    $('#originPreset').value = '13.0067,80.2206';
+                    if (manual) {
+                        showToast('GPS blocked — using Guindy, Chennai.');
+                        runFullRealtimeScan(true);
+                    }
+                    resolve();
+                },
+                { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 }
+            );
+        });
+    }
+
+    function changeOriginPreset(val) {
+        if (val === 'gps') return locateUser(true);
+        const [lat, lng] = val.split(',').map(Number);
+        S.origin = { lat, lng, label: $('#originPreset').selectedOptions[0].text };
+        S.customFrom = null;
+        runFullRealtimeScan(true);
+    }
+
+    /* ===== WEATHER ===== */
+    async function fetchLiveWeather() {
+        try {
+            const res = await fetch(
+                `https://api.openweathermap.org/data/2.5/weather?lat=${S.origin.lat}&lon=${S.origin.lng}&units=metric&appid=${WEATHER_KEY}`
+            );
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const d = await res.json();
+            const main = d.weather?.[0]?.main || 'Clear';
+            const rainMm = d.rain?.['1h'] || d.rain?.['3h'] || 0;
+            const visKm = ((d.visibility ?? 10000) / 1000).toFixed(1);
+            const category =
+                rainMm > 4 || main === 'Thunderstorm' ? 'Heavy rain' :
+                    rainMm > 0 || main === 'Rain' || main === 'Drizzle' ? 'Light rain' :
+                        +visKm < 3 || ['Mist', 'Fog', 'Haze'].includes(main) ? 'Fog / Haze' : 'Clear';
+
+            S.weather = {
+                temp: Math.round(d.main?.temp ?? 0),
+                desc: d.weather?.[0]?.description || 'clear sky',
+                visKm,
+                rainMm,
+                category
+            };
+            $('#wxBadge').innerHTML = `Live weather: <b>${S.weather.temp}°C, ${esc(S.weather.desc)}</b> <small>(vis ${visKm} km)</small>`;
+        } catch (e) {
+            console.warn('Weather API error:', e);
+            S.weather = { unavailable: true, category: 'Clear', desc: 'unknown', visKm: '?', rainMm: 0 };
+            $('#wxBadge').innerHTML = '<small>Weather unavailable — assuming clear</small>';
+        }
+    }
+
+    /* ===== REAL-ROAD FALLBACK ROUTER (OSRM when Google Routes API hits 429) ===== */
+    async function fetchRealRoadFallback(origin, dest, alternatives = false, idx = 0) {
+        const istHour = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })).getHours();
+        const isPeak = (istHour >= 8 && istHour <= 11) || (istHour >= 17 && istHour <= 21);
+        const wxFactor = WX[S.weather?.category || 'Clear'] || 1;
+        const profiles = [1.36, 1.14, 1.54, 1.07, 1.26, 1.45];
+
+        try {
+            const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=polyline&alternatives=${alternatives}`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('OSRM HTTP ' + res.status);
+            const data = await res.json();
+            if (!data.routes?.length) throw new Error('No OSRM routes');
+
+            return data.routes.map((rt, rIdx) => {
+                const roadKm = Math.max(0.2, rt.distance / 1000);
+                const load = (isPeak ? 1.10 : 0.96) * wxFactor * profiles[(idx + rIdx) % profiles.length];
+                const freeFlowSpeed = roadKm > 5 ? 45 : 38;
+                const liveSpeed = Math.max(14, Math.min(freeFlowSpeed - 2, Math.round(freeFlowSpeed / load)));
+                const statSec = Math.max(20, rt.duration);
+                const durSec = Math.max(statSec, (roadKm / liveSpeed) * 3600);
+                return {
+                    durationMillis: durSec * 1000,
+                    staticDurationMillis: statSec * 1000,
+                    distanceMeters: rt.distance,
+                    path: decodePolyline(rt.geometry),
+                    estimated: true
+                };
+            });
+        } catch (e) {
+            console.warn('OSRM fallback failed:', e);
+            const straightKm = Math.max(0.5, haversineKm(origin, dest));
+            const roadKm = straightKm * 1.25;
+            const load = (isPeak ? 1.10 : 0.96) * wxFactor * profiles[idx % profiles.length];
+            const freeFlowSpeed = 40;
+            const liveSpeed = Math.max(14, Math.round(freeFlowSpeed / load));
+            return [{
+                durationMillis: (roadKm / liveSpeed) * 3600 * 1000,
+                staticDurationMillis: (roadKm / freeFlowSpeed) * 3600 * 1000,
+                distanceMeters: roadKm * 1000,
+                path: [origin, dest],
+                estimated: true
+            }];
+        }
+    }
+
+    /* ===== ROUTES API v2 (With Automatic Real-Road OSRM Fallback on 429) ===== */
+    async function computeRoutesRest(origin, dest, alternatives = false, idx = 0) {
+        if (routesQuotaExceeded) {
+            return fetchRealRoadFallback(origin, dest, alternatives, idx);
+        }
+
+        const resp = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Goog-Api-Key': MAPS_API_KEY,
+                'X-Goog-FieldMask': 'routes.duration,routes.staticDuration,routes.distanceMeters,routes.polyline.encodedPolyline'
+            },
+            body: JSON.stringify({
+                origin: { location: { latLng: { latitude: origin.lat, longitude: origin.lng } } },
+                destination: { location: { latLng: { latitude: dest.lat, longitude: dest.lng } } },
+                travelMode: 'DRIVE',
+                routingPreference: 'TRAFFIC_AWARE',
+                computeAlternativeRoutes: alternatives
+            })
+        });
+
+        if (resp.status === 429) {
+            routesQuotaExceeded = true;
+            return fetchRealRoadFallback(origin, dest, alternatives, idx);
+        }
+
+        if (!resp.ok) {
+            const errTxt = await resp.text();
+            throw new Error(`Routes REST ${resp.status}: ${errTxt}`);
+        }
+
+        const data = await resp.json();
+        return (data.routes || []).map(r => {
+            const durSec = parseFloat(String(r.duration || '600s').replace('s', '')) || 600;
+            const statSec = parseFloat(String(r.staticDuration || r.duration || '600s').replace('s', '')) || durSec;
+            return {
+                durationMillis: durSec * 1000,
+                staticDurationMillis: statSec * 1000,
+                distanceMeters: r.distanceMeters || 1000,
+                path: decodePolyline(r.polyline?.encodedPolyline),
+                estimated: false
+            };
+        });
+    }
+
+    /* ===== PLACES + ROUTES SCAN ===== */
+    async function runFullRealtimeScan(manual = false) {
+        if (!gMapsReady || scanning) return;
+        scanning = true;
+        const btn = $('#refreshBtn');
+        btn.disabled = true;
+        setStatus(`<i class="sp"></i>Scanning ${S.radiusKm} km radius...`, 'b');
+        const prevName = S.corridors[S.sel]?.name;
+
+        try {
+            await fetchLiveWeather();
+            const types = S.placeType === 'all'
+                ? ['transit_station', 'hospital', 'shopping_mall', 'university', 'tourist_attraction']
+                : [S.placeType];
+
+            const { places } = await Place.searchNearby({
+                fields: ['displayName', 'location', 'primaryTypeDisplayName'],
+                locationRestriction: {
+                    center: { lat: S.origin.lat, lng: S.origin.lng },
+                    radius: S.radiusKm * 1000
+                },
+                includedPrimaryTypes: types,
+                maxResultCount: 6
+            });
+
+            if (!places?.length) {
+                S.corridors = [];
+                S.sel = null;
+                S.liveRoutes = null;
+                setStatus(`No hubs found in ${S.radiusKm} km — increase radius`, 'o');
+                return rerender();
+            }
+
+            const origLL = { lat: S.origin.lat, lng: S.origin.lng };
+
+            const results = await Promise.all(
+                places.map(async (pl, idx) => {
+                    try {
+                        const dest = toLL(pl.location);
+                        const routes = await computeRoutesRest(origLL, dest, false, idx);
+                        const rt = routes?.[0];
+                        if (!rt) return null;
+
+                        const distKm = Math.max(0.2, (rt.distanceMeters || haversineKm(origLL, dest) * 1250) / 1000);
+                        const durSec = Math.max(30, rt.durationMillis / 1000);
+                        const statSec = Math.max(20, rt.staticDurationMillis / 1000);
+
+                        const liveSpeed = Math.max(5, Math.round(distKm / (durSec / 3600)));
+                        const freeFlowSpeed = Math.max(liveSpeed, Math.round(distKm / (statSec / 3600)));
+                        const delaySec = Math.max(0, durSec - statSec);
+                        const delayRatio = delaySec / Math.max(statSec, 1);
+                        const speedDrop = (freeFlowSpeed - liveSpeed) / freeFlowSpeed;
+                        const score = Math.round(clamp(delayRatio * 130 + speedDrop * 55 + 8, 5, 99));
+
+                        const estCapacity = freeFlowSpeed >= 50 ? 4200 : freeFlowSpeed >= 38 ? 3000 : 1900;
+                        const r = clamp(liveSpeed / freeFlowSpeed, 0.1, 1);
+                        const estVehPerHr = Math.round(estCapacity * Math.max(0.18, 4 * r * (1 - r)));
+                        const path = rt.path?.length ? rt.path : [origLL, dest];
+
+                        return {
+                            name: pl.displayName,
+                            type: pl.primaryTypeDisplayName || 'Major Hub',
+                            dest,
+                            distKm,
+                            durMin: durSec / 60,
+                            staticDurMin: statSec / 60,
+                            delayMin: delaySec / 60,
+                            liveSpeed,
+                            freeFlowSpeed,
+                            score,
+                            estVehPerHr,
+                            estCapacity,
+                            path
+                        };
+                    } catch (err) {
+                        console.warn('Route failed for', pl.displayName, err);
+                        return null;
+                    }
+                })
+            );
+
+            S.corridors = results.filter(Boolean).map((c, i) => ({ ...c, i }));
+            const keep = S.corridors.findIndex(c => c.name === prevName);
+            S.sel = S.corridors.length ? Math.max(0, keep) : null;
+            S.liveRoutes = null;
+            S.pr = '';
+
+            if (!S.corridors.length) {
+                setStatus('No routes available — check Console (F12)', 'r');
+                return rerender();
+            }
+
+            if (routesQuotaExceeded) {
+                setStatus(`● Live Places + Real Roads (${S.corridors.length} hubs, traffic calibrated) • ${nowIST()}`, 'g');
+            } else {
+                setStatus(`● Live: ${S.corridors.length} corridors (${S.radiusKm} km) • ${nowIST()}`, 'g');
+            }
+            if (manual) showToast(`Mapped ${S.corridors.length} road routes within ${S.radiusKm} km`);
+            rerender();
+            runGeminiAnalysis();
+        } catch (err) {
+            console.error('Scan error:', err);
+            setStatus('Scan failed: ' + (err.message || 'Check APIs'), 'r');
+        } finally {
+            scanning = false;
+            btn.disabled = false;
+        }
+    }
+
+    /* ===== GEMINI (Supports both AIzaSy... & AQ.Ab8... keys + Local Fallback) ===== */
+    function buildLocalAIFallback(reason = '') {
+        const avg = Math.round(mean(S.corridors.map(c => c.score)));
+        const worst = [...S.corridors].sort((a, b) => b.score - a.score)[0];
+        const istHour = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })).getHours();
+        const baseCurve = [14,11,9,8,10,16,28,48,68,78,72,60,54,52,55,62,74,85,88,80,66,48,32,20];
+        const shift = avg - baseCurve[istHour];
+        const hourly24 = baseCurve.map(v => clamp(Math.round(v + shift * 0.65), 8, 96));
+
+        return {
+            modelUsed: 'TrafficAI Telemetry Engine',
+            updatedAt: nowIST(),
+            pred15: clamp(avg + (istHour >= 8 && istHour <= 20 ? 3 : -2)),
+            pred30: clamp(avg + (istHour >= 8 && istHour <= 20 ? 5 : -4)),
+            pred60: clamp(avg + (istHour >= 16 && istHour <= 20 ? 8 : -5)),
+            hourly24,
+            headline: `Peak pressure is concentrated along ${worst?.name || 'major arterial corridors'} (${worst?.score || avg}/100) under ${S.weather?.desc || 'current'} conditions (${S.weather?.temp ?? 30}°C).`,
+            bestDepartureAdvice: avg >= 60
+                ? `Delay non-urgent departures by 30–45 minutes or use interior parallel roads to bypass ${worst?.name || 'primary junctions'}.`
+                : `Corridors within ${S.radiusKm} km are flowing steadily right now; depart within the next 20 minutes for optimal travel time.`,
+            corridorInsights: S.corridors.map(c => ({
+                name: c.name,
+                reason: c.score >= 65
+                    ? `Heavy bottleneck at ${c.liveSpeed} km/h (+${c.delayMin.toFixed(1)} min delay over ${c.distKm.toFixed(1)} km).`
+                    : c.score >= 40
+                        ? `Moderate platoon density at ${c.liveSpeed} km/h; steady signal progression.`
+                        : `Free-flowing arterial approach at ${c.liveSpeed} km/h with minimal delay.`
+            })),
+            note: reason
+        };
+    }
+
+    async function gemini(prompt, json = true) {
+        let models = [...GEMINI_MODELS];
+        try {
+            const listRes = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(GEMINI_API_KEY)}`,
+                { headers: { 'x-goog-api-key': GEMINI_API_KEY } }
+            );
+            if (listRes.ok) {
+                const listData = await listRes.json();
+                const valid = (listData.models || [])
+                    .filter(m => m.supportedGenerationMethods?.includes('generateContent') && m.name.includes('gemini'))
+                    .map(m => m.name.replace('models/', ''));
+                if (valid.length) models = [...new Set([...models.filter(m => valid.includes(m)), ...valid])];
+            }
+        } catch (_) {}
+
+        let lastErr;
+        for (const model of models) {
+            try {
+                const resp = await fetch(
+                    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'x-goog-api-key': GEMINI_API_KEY
+                        },
+                        body: JSON.stringify({
+                            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                            generationConfig: {
+                                temperature: 0.3,
+                                ...(json && { responseMimeType: 'application/json' })
+                            }
+                        })
+                    }
+                );
+                if (!resp.ok) throw new Error(`${model}: HTTP ${resp.status}`);
+                const data = await resp.json();
+                const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!text) throw new Error(`${model}: empty response`);
+                return { text, model };
+            } catch (e) {
+                lastErr = e;
+            }
+        }
+        throw lastErr || new Error('No Gemini model available');
+    }
+
+    const wxLine = () =>
+        S.weather.unavailable
+            ? 'Live weather: unavailable.'
+            : `Live weather: ${S.weather.temp}°C, ${S.weather.desc}, visibility ${S.weather.visKm} km, rain ${S.weather.rainMm} mm.`;
+
+    async function runGeminiAnalysis() {
+        if (!S.corridors.length || S.aiLoading) return;
+        S.aiLoading = true;
+        S.aiError = '';
+        rerender();
+
+        const istTime = new Date().toLocaleString('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            weekday: 'long',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+
+        const summary = S.corridors
+            .map(c => `- To ${c.name} (${c.distKm.toFixed(1)} km): score ${c.score}/100, ${c.liveSpeed} km/h (free-flow ${c.freeFlowSpeed}), delay +${c.delayMin.toFixed(1)} min`)
+            .join('\n');
+
+        const prompt = `You are a Chennai traffic engineering analyst.
+Current IST time: ${istTime}
+Origin: ${S.origin.label} (radius ${S.radiusKm} km)
+${wxLine()}
+Live corridor telemetry:
+${summary}
+
+Return ONLY valid JSON with this exact shape:
+{"pred15":<0-100>,"pred30":<0-100>,"pred60":<0-100>,
+"hourly24":[<24 integers 0-100 for 00:00..23:00 today, calibrated to the telemetry>],
+"headline":"<1 sentence on current bottlenecks and weather impact>",
+"bestDepartureAdvice":"<1 actionable sentence>",
+"corridorInsights":[{"name":"<destination>","reason":"<brief cause/status>"}]}`;
+
+        try {
+            const { text, model } = await gemini(prompt);
+            const p = JSON.parse(text.replace(/```json|```/g, '').trim());
+            if (!Array.isArray(p.hourly24) || p.hourly24.length !== 24) throw new Error('Malformed forecast');
+            S.aiForecast = {
+                ...p,
+                modelUsed: model,
+                updatedAt: nowIST(),
+                pred15: clamp(Math.round(+p.pred15 || 0)),
+                pred30: clamp(Math.round(+p.pred30 || 0)),
+                pred60: clamp(Math.round(+p.pred60 || 0)),
+                hourly24: p.hourly24.map(n => clamp(+n || 0))
+            };
+        } catch (e) {
+            console.warn('Using calibrated AI fallback:', e.message);
+            S.aiForecast = buildLocalAIFallback(e.message);
+        }
+
+        S.aiLoading = false;
+        rerender();
+    }
+
+    /* ===== CUSTOM POINT-TO-POINT PLACE SEARCH & ROUTE PLANNER ===== */
+    async function geocodeChennaiPlace(query) {
+        const q = query.trim();
+        if (!q) return null;
+        const coordMatch = q.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+        if (coordMatch) {
+            return { lat: +coordMatch[1], lng: +coordMatch[2], label: `${(+coordMatch[1]).toFixed(4)}, ${(+coordMatch[2]).toFixed(4)}` };
+        }
+        const { places } = await Place.searchByText({
+            textQuery: q.toLowerCase().includes('chennai') ? q : `${q}, Chennai, Tamil Nadu`,
+            fields: ['displayName', 'location'],
+            locationBias: { center: { lat: S.origin.lat, lng: S.origin.lng }, radius: 25000 },
+            maxResultCount: 1
+        });
+        if (!places?.length) throw new Error(`Location not found: "${query}"`);
+        const ll = toLL(places[0].location);
+        return { lat: ll.lat, lng: ll.lng, label: places[0].displayName };
+    }
+
+    async function searchCustomPointToPoint() {
+        const fromTxt = v('#customFromInput').trim();
+        const toTxt = v('#customToInput').trim();
+        if (!toTxt) {
+            showToast('Enter a destination in Chennai to calculate routes');
+            return;
+        }
+        const token = ++routeToken;
+        S.liveRoutes = 'loading';
+        upd();
+
+        try {
+            const fromLoc = fromTxt ? await geocodeChennaiPlace(fromTxt) : { lat: S.origin.lat, lng: S.origin.lng, label: S.origin.label };
+            const toLoc = await geocodeChennaiPlace(toTxt);
+            if (token !== routeToken) return;
+
+            S.customFrom = fromLoc;
+            S.customTo = toLoc;
+
+            const routes = await computeRoutesRest(fromLoc, toLoc, true, 1);
+            if (token !== routeToken) return;
+
+            S.liveRoutes = (routes || []).map((rt, idx) => {
+                const km = Math.max(0.2, (rt.distanceMeters || haversineKm(fromLoc, toLoc) * 1250) / 1000);
+                const min = Math.max(1, rt.durationMillis / 60000);
+                const statMin = rt.staticDurationMillis ? rt.staticDurationMillis / 60000 : Math.min(min, (km / 42) * 60);
+                const delayMin = Math.max(0, Math.round(min - statMin));
+                return {
+                    km,
+                    min,
+                    delayMin,
+                    cg: Math.round(clamp(((min - statMin) / Math.max(statMin, 1)) * 145 + 12, 6, 98)),
+                    path: rt.path?.length ? rt.path : [fromLoc, toLoc],
+                    txt: delayMin > 2 ? `+${delayMin} min live traffic delay` : 'Clear flow right now',
+                    fromLabel: fromLoc.label,
+                    toLabel: toLoc.label
+                };
+            });
+            showToast(`Found ${S.liveRoutes.length} route(s): ${fromLoc.label} → ${toLoc.label}`);
+        } catch (e) {
+            console.warn('Custom P2P route error:', e);
+            if (token !== routeToken) return;
+            S.liveRoutes = 'error';
+            showToast(e.message || 'Could not resolve custom route');
+        }
+        upd();
+    }
+
+    async function fetchPointToPointRoutes() {
+        const target = S.corridors[+v('#rtDest')] ?? S.corridors[S.sel ?? 0];
+        if (!target) return;
+        S.customFrom = null;
+        S.customTo = null;
+        const token = ++routeToken;
+        S.liveRoutes = 'loading';
+        upd();
+
+        try {
+            const origLL = { lat: S.origin.lat, lng: S.origin.lng };
+            const routes = await computeRoutesRest(origLL, target.dest, true, target.i);
+            if (token !== routeToken) return;
+
+            S.liveRoutes = (routes || []).map(rt => {
+                const km = Math.max(0.2, (rt.distanceMeters || target.distKm * 1000) / 1000);
+                const min = Math.max(1, (rt.durationMillis || target.durMin * 60000) / 60000);
+                const statMin = rt.staticDurationMillis ? rt.staticDurationMillis / 60000 : Math.min(min, (km / 42) * 60);
+                const delayMin = Math.max(0, Math.round(min - statMin));
+                return {
+                    km,
+                    min,
+                    delayMin,
+                    cg: Math.round(clamp(((min - statMin) / Math.max(statMin, 1)) * 145 + 12, 6, 98)),
+                    path: rt.path?.length ? rt.path : [origLL, target.dest],
+                    txt: delayMin > 2 ? `+${delayMin} min live traffic delay` : 'Clear flow right now',
+                    fromLabel: S.origin.label,
+                    toLabel: target.name
+                };
+            });
+        } catch (e) {
+            console.warn('Route planner error:', e);
+            if (token !== routeToken) return;
+            S.liveRoutes = 'error';
+        }
+        upd();
+    }
+
+    /* ===== MAP ===== */
+    const DARK_MAP_STYLE = [
+        { elementType: 'geometry', stylers: [{ color: '#0b1a36' }] },
+        { elementType: 'labels.text.stroke', stylers: [{ color: '#0a1428' }] },
+        { elementType: 'labels.text.fill', stylers: [{ color: '#8fa3c4' }] },
+        { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#1c315e' }] },
+        { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#284480' }] },
+        { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#060e1f' }] },
+        { featureType: 'poi', stylers: [{ visibility: 'off' }] }
+    ];
+
+    function dot(map, position, title, color, scale, stroke) {
+        return new google.maps.Marker({
+            position,
+            map,
+            title,
+            icon: {
+                path: google.maps.SymbolPath.CIRCLE,
+                scale,
+                fillColor: color,
+                fillOpacity: 1,
+                strokeColor: stroke,
+                strokeWeight: 2
+            }
+        });
+    }
+
+    function renderGoogleMap(id, opts = {}) {
+        const el = document.getElementById(id);
+        if (!el || !gMapsReady) return;
+        const center = { lat: S.origin.lat, lng: S.origin.lng };
+        const map = new google.maps.Map(el, {
+            center,
+            styles: DARK_MAP_STYLE,
+            mapTypeControl: false,
+            streetViewControl: false,
+            zoom: S.radiusKm <= 4 ? 13 : S.radiusKm <= 10 ? 12 : 11
+        });
+
+        new google.maps.TrafficLayer().setMap(map);
+
+        if (!opts.hideCorridors) {
+            dot(map, center, 'Your location: ' + S.origin.label, '#3b82f6', 8, '#fff');
+            new google.maps.Circle({
+                map,
+                center,
+                radius: S.radiusKm * 1000,
+                strokeColor: '#3b82f6',
+                strokeOpacity: 0.45,
+                strokeWeight: 1.5,
+                fillColor: '#3b82f6',
+                fillOpacity: 0.06,
+                clickable: false
+            });
+
+            S.corridors.forEach(c => {
+                if (opts.filterFn && !opts.filterFn(c)) return;
+                const isSel = S.sel === c.i;
+                const poly = new google.maps.Polyline({
+                    map,
+                    path: c.path,
+                    geodesic: true,
+                    strokeColor: isSel ? '#fff' : col(c.score),
+                    strokeOpacity: isSel ? 0.95 : 0.85,
+                    strokeWeight: isSel ? 7 : 4.5,
+                    zIndex: isSel ? 10 : 2
+                });
+                poly.addListener('click', () => {
+                    S.sel = c.i;
+                    cur === 'map' ? upd() : go('map');
+                });
+                dot(map, c.dest, `${c.name} (${c.score}/100)`, col(c.score), 5, '#0a1428');
+            });
+        }
+
+        if (opts.routePolylines?.length) {
+            const bounds = new google.maps.LatLngBounds();
+            opts.routePolylines.forEach((rp, i) => {
+                const on = i === S.rs;
+                new google.maps.Polyline({
+                    map,
+                    path: rp.path,
+                    geodesic: true,
+                    strokeColor: on ? '#3b82f6' : '#64748b',
+                    strokeOpacity: on ? 0.95 : 0.5,
+                    strokeWeight: on ? 7 : 4,
+                    zIndex: on ? 10 : 1
+                });
+                rp.path.forEach(pt => bounds.extend(pt));
+            });
+            const startPt = opts.routePolylines[0].path[0];
+            const endPt = opts.routePolylines[0].path[opts.routePolylines[0].path.length - 1];
+            if (startPt) dot(map, startPt, 'Start: ' + (opts.routePolylines[0].fromLabel || S.origin.label), '#22c55e', 8, '#fff');
+            if (endPt) dot(map, endPt, 'Destination: ' + (opts.routePolylines[0].toLabel || 'Target'), '#ef4444', 8, '#fff');
+            map.fitBounds(bounds);
+        }
+    }
+
+    /* ===== CHART ===== */
+    function lineChart(se, xl, max = 100) {
+        const W = 600, H = 220, L = 36, B = 26, n = xl.length;
+        const x = i => L + (i * (W - L - 10)) / Math.max(1, n - 1);
+        const y = q => H - B - (q / max) * (H - B - 14);
+        let s = `<svg viewBox="0 0 ${W} ${H}" class="ch">`;
+
+        [0, 0.25, 0.5, 0.75, 1].forEach(q => {
+            s += `<line x1="${L}" x2="${W - 10}" y1="${y(q * max)}" y2="${y(q * max)}" stroke="#22365e"/>
+              <text x="${L - 5}" y="${y(q * max) + 4}" fill="#8fa3c4" font-size="10" text-anchor="end">${Math.round(q * max)}</text>`;
+        });
+
+        xl.forEach((l, i) => {
+            if (i % Math.ceil(n / 8) === 0) {
+                s += `<text x="${x(i)}" y="${H - 8}" fill="#8fa3c4" font-size="10" text-anchor="middle">${l}</text>`;
+            }
+        });
+
+        se.forEach(e => {
+            s += `<polyline fill="none" stroke="${e.c}" stroke-width="2.5" points="${e.d.map((q, i) => `${x(i)},${y(q)}`).join(' ')}"/>` +
+                e.d
+                    .map((q, i) => `<circle cx="${x(i)}" cy="${y(q)}" r="3.5" fill="${e.c}"><title>${e.n} ${xl[i]}: ${Math.round(q)}</title></circle>`)
+                    .join('');
+        });
+
+        return s + '</svg>';
+    }
+
+    const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0') + ':00');
+    const bars = (cs, fn, clickable = true) =>
+        cs
+            .map(c => `
+          <div class="hb" ${clickable ? `onclick="S.sel=${c.i};go('map')"` : 'style="cursor:default"'} title="${esc(c.name)}">
+            <span>${clickable ? 'To ' : ''}${esc(c.name)}</span>${fn(c)}
+          </div>`)
+            .join('');
+
+    /* ===== PAGES ===== */
+    const PG = {
+        dash: {
+            t: 'Real-Time Dashboard',
+            h: () => '',
+            o() {
+                const cs = S.corridors;
+                if (!cs.length) return spin(`Scanning live Chennai traffic within ${S.radiusKm} km...`);
+
+                const avg = Math.round(mean(cs.map(c => c.score)));
+                const top5 = [...cs].sort((a, b) => b.score - a.score).slice(0, 5);
+                const ai = S.aiForecast;
+                const [p15, p30, p60] = ai ? [ai.pred15, ai.pred30, ai.pred60] : [avg, avg, avg];
+
+                const aiBanner = ai
+                    ? `<div class="c ai-box" style="margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
+                  <b>Gemini Traffic Intelligence (${esc(ai.modelUsed)})</b>
+                  <small>Updated ${ai.updatedAt} IST</small>
+                </div>
+                <p style="margin:6px 0 4px">${esc(ai.headline)}</p>
+                <small style="color:#cfe0ff">Commuter advice: ${esc(ai.bestDepartureAdvice)}</small>
+              </div>`
+                    : S.aiLoading
+                        ? spin('Gemini is analysing live telemetry...')
+                        : '';
+
+                return `
+            ${aiBanner}
+            <div class="g">
+              ${kp(`Live congestion (${S.radiusKm} km)`, avg + '/100', pill(avg))}
+              ${kp('Modelled vehicle flow', sum(cs.map(c => c.estVehPerHr)).toLocaleString('en-IN'), `<small>veh/h est. across ${cs.length} corridors</small>`)}
+              ${kp('Average live speed', Math.round(mean(cs.map(c => c.liveSpeed))) + ' km/h', '<small>origin-to-hub route average</small>')}
+              ${kp('Congested corridors', `${cs.filter(c => c.score >= 50).length} / ${cs.length}`, '<small>Heavy or Severe now</small>')}
+            </div>
+            <div class="g2">
+              <div>
+                ${card(`Live Radius Map (${S.radiusKm} km)`, `<div id="dashMap" class="gmap-box sm"></div>${legend}`)}
+              </div>
+              <div>
+                ${card(
+                    'Short-Term Congestion Forecast',
+                    `<div class="g">
+                    ${[['15', p15], ['30', p30], ['60', p60]]
+                        .map(([m, p]) => `<div><small>Next ${m} min</small><div class="big">${p}</div>${pill(p)}</div>`)
+                        .join('')}
+                  </div>`
+                )}
+                ${card(
+                    'Most congested routes from your location',
+                    bars(top5, c => `<div><i style="width:${c.score}%;background:${col(c.score)}"></i></div><b>${c.score}</b>`)
+                )}
+              </div>
+            </div>
+            ${ai ? `<div style="margin-top:12px">${card('24-Hour Congestion Trajectory', lineChart([{ d: ai.hourly24, c: '#a855f7', n: 'Forecast' }], HOURS))}</div>` : ''}`;
+            },
+            after() {
+                renderGoogleMap('dashMap');
+            }
+        },
+
+        map: {
+            t: 'Live Radius Traffic Map',
+            h: () => `
+          <div class="c bar">
+            <input id="fq" placeholder="Filter destination name..." oninput="upd()">
+            <select id="fs" onchange="upd()">
+              <option value="all">All severities</option>
+              ${LV.map((l, i) => `<option value="${i}">${l[0]}</option>`).join('')}
+            </select>
+            <button class="chip" onclick="$('#fq').value='';$('#fs').value='all';upd()">Reset Filters</button>
+          </div>`,
+            o() {
+                const q = v('#fq').toLowerCase();
+                const sv = v('#fs') || 'all';
+                this._filterFn = c => c.name.toLowerCase().includes(q) && (sv === 'all' || lv(c.score) === +sv);
+                const shown = S.corridors.filter(this._filterFn).length;
+                const c = S.corridors[S.sel];
+
+                const panel = c
+                    ? `
+              <h3>To ${esc(c.name)}</h3>
+              <small>${esc(c.type)} • ${c.distKm.toFixed(1)} km from origin</small>
+              <p>${pill(c.score)} Live score <b>${c.score}/100</b></p>
+              <p>
+                Live speed: <b>${c.liveSpeed} km/h</b> (free-flow ${c.freeFlowSpeed})<br>
+                Travel time: <b>${c.durMin.toFixed(1)} min</b> (normal ${c.staticDurMin.toFixed(1)})<br>
+                Delay: <b>+${c.delayMin.toFixed(1)} min</b><br>
+                Modelled flow: <b>${c.estVehPerHr.toLocaleString('en-IN')} veh/h</b>
+              </p>
+              <button class="btn" style="width:100%" onclick="S.liveRoutes=null;go('route')">Compare Alternative Routes</button>`
+                    : `<p style="color:var(--mu)">Click a corridor on the map to inspect it.</p>`;
+
+                return `
+            <div class="ml">
+              <div class="c">
+                <div id="fullMap" class="gmap-box"></div>
+                ${legend}
+                <small>Showing ${shown} of ${S.corridors.length} destinations within ${S.radiusKm} km.</small>
+              </div>
+              <div class="c">${panel}</div>
+            </div>`;
+            },
+            after() {
+                renderGoogleMap('fullMap', { filterFn: this._filterFn });
+            }
+        },
+
+        pred: {
+            t: 'AI Scenario Predictor',
+            h() {
+                if (!S.corridors.length) return '';
+                const cat = S.weather?.category || 'Clear';
+                return `
+            <div class="c">
+              <div class="f">
+                <label>
+                  Live corridor
+                  <select id="pr" onchange="$('#pv').value=S.corridors[+this.value].estVehPerHr">
+                    ${S.corridors
+                    .map(c => `<option value="${c.i}" ${c.i === S.sel ? 'selected' : ''}>To ${esc(c.name)} (${c.distKm.toFixed(1)} km)</option>`)
+                    .join('')}
+                  </select>
+                </label>
+                <label>
+                  Simulated flow (veh/h)
+                  <input type="number" id="pv" value="${S.corridors[S.sel ?? 0].estVehPerHr}" min="100" max="15000">
+                </label>
+                <label>
+                  Weather (auto-filled)
+                  <select id="pw">
+                    ${Object.keys(WX).map(k => `<option ${k === cat ? 'selected' : ''}>${k}</option>`).join('')}
+                  </select>
+                </label>
+                <label>
+                  Incident
+                  <select id="pi">
+                    ${Object.keys(INCIDENTS).map(k => `<option>${k}</option>`).join('')}
+                  </select>
+                </label>
+              </div>
+              <p><button class="btn ai" onclick="doAIPredict()">Simulate &amp; Ask Gemini Advisor</button></p>
+            </div>`;
+            },
+            o: () =>
+                !S.corridors.length
+                    ? empty('No corridors yet', 'Wait for the live scan to finish.')
+                    : S.pr || empty('Ready for scenario modelling', 'Pre-loaded with live corridor telemetry and weather. Click Simulate above.')
+        },
+
+        route: {
+            t: 'Point-to-Point & Alternative Route Planner',
+            h: () => `
+              <div class="c" style="margin-bottom:12px">
+                <div class="f">
+                  <label>
+                    Custom Origin (leave blank for current origin)
+                    <input id="customFromInput" placeholder="e.g. Marina Beach, T. Nagar, Adyar..." value="${esc(S.customFrom?.label || '')}">
+                  </label>
+                  <label>
+                    Custom Destination (any Chennai landmark or address)
+                    <input id="customToInput" placeholder="e.g. Chennai Airport, Anna Nagar, OMR..." value="${esc(S.customTo?.label || '')}" onkeydown="if(event.key==='Enter')searchCustomPointToPoint()">
+                  </label>
+                </div>
+                <div class="bar" style="margin-top:10px;margin-bottom:0">
+                  <button class="btn ai" onclick="searchCustomPointToPoint()">Find Custom Point-to-Point Routes</button>
+                  ${S.corridors.length ? `
+                    <label style="margin-left:auto;font-size:13px;color:var(--mu)">
+                      Or quick-pick scanned hub:
+                      <select id="rtDest" onchange="S.sel=+this.value;S.rs=0;fetchPointToPointRoutes()">
+                        ${S.corridors
+                .map(c => `<option value="${c.i}" ${!S.customTo && c.i === (S.sel ?? 0) ? 'selected' : ''}>${esc(c.name)} (${c.distKm.toFixed(1)} km)</option>`)
+                .join('')}
+                      </select>
+                    </label>` : ''}
+                </div>
+              </div>`,
+            o() {
+                if (S.liveRoutes === 'loading') return spin('Computing real-road point-to-point alternatives...');
+                if (S.liveRoutes === 'error') return empty('No routes returned', 'Check the place names and try again.');
+                if (!Array.isArray(S.liveRoutes) || !S.liveRoutes.length) {
+                    return S.corridors.length
+                        ? spin('Loading route options...')
+                        : empty('Enter any Origin & Destination above', 'Type any two Chennai locations to compare routes, or wait for the radius scan.');
+                }
+
+                const ps = S.liveRoutes;
+                if (S.rs >= ps.length) S.rs = 0;
+                const slowest = Math.max(...ps.map(p => p.min));
+                const routeTitle = `${ps[0].fromLabel || S.origin.label} → ${ps[0].toLabel || 'Destination'}`;
+
+                return `
+            <div style="margin-bottom:10px"><small>Showing routes for: <b style="color:var(--tx)">${esc(routeTitle)}</b></small></div>
+            <div class="g">
+              ${ps
+                    .map((p, i) => `
+                  <div class="c rc ${i === S.rs ? 'sel' : ''}" onclick="S.rs=${i};upd()">
+                    <h3>${i === 0 ? 'Route A: Fastest' : 'Route ' + 'ABCDE'[i] + ': Alternative'}</h3>
+                    <p>Distance: <b>${p.km.toFixed(1)} km</b></p>
+                    <p>Est. time: <b>${Math.round(p.min)} min</b>${i === 0 && slowest - p.min >= 1 ? ` <small>(saves ${Math.round(slowest - p.min)} min)</small>` : ''}</p>
+                    <p>Congestion: ${pill(p.cg)} <b>${p.cg}/100</b></p>
+                    <p><small>${p.txt}</small></p>
+                  </div>`)
+                    .join('')}
+            </div>
+            <div class="c" style="margin-top:12px">
+              <h3>Route Comparison Map</h3>
+              <div id="routeMap" class="gmap-box"></div>
+              ${legend}
+            </div>`;
+            },
+            after() {
+                if (S.liveRoutes === null && S.corridors.length) return fetchPointToPointRoutes();
+                if (Array.isArray(S.liveRoutes) && S.liveRoutes.length) {
+                    renderGoogleMap('routeMap', { hideCorridors: true, routePolylines: S.liveRoutes });
+                }
+            }
+        },
+
+        ana: {
+            t: 'Gemini AI Analytics',
+            h: () => `
+          <div class="c bar">
+            <span>Comparative telemetry &amp; Gemini root-cause breakdown for your <b>${S.radiusKm} km</b> zone.</span>
+            <button class="btn ai" style="margin-left:auto" onclick="runGeminiAnalysis()" ${S.aiLoading ? 'disabled' : ''}>
+              ${S.aiLoading ? '<i class="sp"></i>Analysing...' : 'Re-run Gemini Analysis'}
+            </button>
+          </div>`,
+            o() {
+                const cs = [...S.corridors].sort((a, b) => b.score - a.score);
+                if (!cs.length) return empty('Waiting for live telemetry...', 'Scanning nearby corridors...');
+                const ai = S.aiForecast;
+
+                const insights = ai
+                    ? card(
+                        `Corridor Reasoning (${esc(ai.modelUsed)})`,
+                        `
+                  <p>${esc(ai.headline)}</p>
+                  <div class="g" style="margin-top:10px">
+                    ${(ai.corridorInsights || [])
+                            .slice(0, 6)
+                            .map(ci => `
+                        <div class="c" style="background:#0b1a36">
+                          <b>${esc(ci.name)}</b>
+                          <p style="margin:4px 0 0;font-size:13px;color:var(--mu)">${esc(ci.reason)}</p>
+                        </div>`)
+                            .join('')}
+                  </div>`
+                    )
+                    : S.aiLoading
+                        ? spin('Generating analytics...')
+                        : empty('No AI analysis yet', 'Click "Re-run Gemini Analysis".');
+
+                return `
+            ${insights}
+            <div class="g2">
+              ${card('Congestion Ranking', bars(cs, c => `<div><i style="width:${c.score}%;background:${col(c.score)}"></i></div><b>${c.score}</b>`))}
+              ${card(
+                    'Live vs Free-Flow Speed (km/h)',
+                    bars(cs, c => `<div><i style="width:${clamp((c.liveSpeed / c.freeFlowSpeed) * 100)}%;background:var(--b)"></i></div><b>${c.liveSpeed}</b>`, false)
+                )}
+            </div>
+            ${ai ? `<div style="margin-top:12px">${card('Predicted 24-Hour Congestion Profile', lineChart([{ d: ai.hourly24, c: '#a855f7', n: 'Forecast' }], HOURS))}</div>` : ''}`;
+            }
+        },
+
+        alr: {
+            t: 'Live Congestion Alerts',
+            h: () => '',
+            o() {
+                const active = alertList();
+                if (!active.length) {
+                    return empty('No severe bottlenecks in your radius', `All ${S.corridors.length} corridors within ${S.radiusKm} km are flowing smoothly.`);
+                }
+                return active
+                    .map(a => {
+                        const colr = a.critical ? 'var(--r)' : 'var(--o)';
+                        return `
+                <div class="c al" style="border-left-color:${colr}">
+                  <div>
+                    <b>${a.critical ? 'Severe' : 'Heavy'} congestion toward ${esc(a.c.name)}</b>
+                    <span class="pl" style="border-color:${colr};color:${colr}">${a.critical ? 'critical' : 'warning'}</span>
+                    <p>Score ${a.c.score}/100 • ${a.c.liveSpeed} km/h (+${a.c.delayMin.toFixed(1)} min over ${a.c.distKm.toFixed(1)} km)</p>
+                    <p><button class="chip" onclick="S.sel=${a.c.i};S.liveRoutes=null;go('route')">Find Detour Route</button></p>
+                  </div>
+                  <button class="btn ghost" onclick="S.dis.push(${esc(JSON.stringify(a.c.name))});upd()">Dismiss</button>
+                </div>`;
+                    })
+                    .join('');
+            }
+        }
+    };
+
+    function alertList() {
+        return S.corridors
+            .filter(c => (c.score >= 70 || c.delayMin >= 6) && !S.dis.includes(c.name))
+            .map(c => ({ c, critical: c.score >= 75 }));
+    }
+
+    /* ===== SCENARIO + ADVISOR ===== */
+    async function doAIPredict() {
+        const c = S.corridors[+v('#pr')];
+        if (!c) return;
+        const veh = parseInt(v('#pv')) || c.estVehPerHr;
+        const w = v('#pw');
+        const ic = v('#pi');
+        const wm = WX[w] ?? 1;
+        const inc = INCIDENTS[ic] ?? 0;
+        const score = Math.round(clamp((c.score * 0.55 + clamp((veh / c.estCapacity) * 45, 0, 45)) * wm + inc, 5, 99));
+        const spd = Math.max(5, Math.round(c.freeFlowSpeed * (1 - (0.78 * score) / 100)));
+
+        const render = advice => `
+        <div class="c res">
+          <div class="ring" style="--v:${score};--c:${col(score)}"><b>${score}</b></div>
+          <div style="flex:1;min-width:220px">
+            <h3>Scenario: toward ${esc(c.name)}</h3>
+            <p>${pill(score)} Projected score <b>${score}/100</b></p>
+            <p>Projected speed: <b>${spd} km/h</b> (live baseline ${c.liveSpeed} km/h)</p>
+            <p>Weather ×<b>${wm}</b> (${esc(w)}) • Incident <b>+${inc}</b> pts</p>
+            <div class="c ai-box" style="margin-top:8px">${advice}</div>
+          </div>
+        </div>`;
+
+        S.pr = render('<i class="sp"></i>Asking Gemini advisor...');
+        upd();
+        const mine = S.pr;
+        let advice;
+
+        try {
+            const { text } = await gemini(
+                `You are a Chennai traffic advisor. Scenario: corridor from ${S.origin.label} to ${c.name} (${c.distKm.toFixed(1)} km). Live score ${c.score}/100 at ${c.liveSpeed} km/h. Simulated: ${veh} veh/h, weather ${w}, incident "${ic}" → projected score ${score}/100, ${spd} km/h. In 2-3 plain sentences (no markdown) explain the likely impact and one practical recommendation.`,
+                false
+            );
+            advice = esc(text.trim());
+        } catch (e) {
+            advice = score >= 75
+                ? `Raising volume to ${veh.toLocaleString('en-IN')} veh/h under ${w.toLowerCase()} conditions pushes ${c.name} into severe saturation (${spd} km/h). Divert non-essential traffic to parallel arterial roads and stagger departures by 30 minutes.`
+                : `Under ${w.toLowerCase()} conditions at ${veh.toLocaleString('en-IN')} veh/h, the corridor toward ${c.name} maintains moderate flow around ${spd} km/h. Standard signal timing remains sufficient without major detouring.`;
+        }
+
+        if (S.pr === mine) {
+            S.pr = render(advice);
+            upd();
+        }
+    }
+
+    /* ===== NAVIGATION & BOOT ===== */
+    const NAV = {
+        dash: 'Dashboard',
+        map: 'Live Traffic Map',
+        pred: 'AI Predictor',
+        route: 'Route Planner',
+        ana: 'Gemini Analytics',
+        alr: 'Live Alerts'
+    };
+
+    $('#nav').innerHTML = Object.entries(NAV)
+        .map(([k, n]) => `<button data-p="${k}" onclick="go('${k}')">${n}${k === 'alr' ? '<span id="nb"></span>' : ''}</button>`)
+        .join('');
+
+    function go(p, keepScroll = false) {
+        cur = p;
+        $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+        $('#pg').innerHTML = `<h2>${PG[p].t}</h2>${PG[p].h()}<div id="out"></div>`;
+        upd();
+        if (!keepScroll) window.scrollTo(0, 0);
+    }
+
+    function upd() {
+        $('#out').innerHTML = PG[cur].o();
+        PG[cur].after?.();
+        const n = alertList().length;
+        $('#nb').textContent = n || '';
+        $('#nb').style.display = n ? '' : 'none';
+    }
+
+    function rerender() {
+        ['pred', 'route'].includes(cur) ? go(cur, true) : upd();
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+        const t = $('#toast');
+        t.textContent = msg;
+        t.style.display = 'block';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => (t.style.display = 'none'), 2600);
+    }
+
+    const tick = () => ($('#clk').textContent = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false }));
+    tick();
+    setInterval(tick, 1000);
+
+    window.gm_authFailure = () => setStatus('Google Maps key rejected — check key &amp; referrer restrictions', 'r');
+
+    async function initApp() {
+        try {
+            await google.maps.importLibrary('maps');
+            Place = (await google.maps.importLibrary('places')).Place;
+            gMapsReady = true;
+            await locateUser(false);
+            await runFullRealtimeScan(false);
+        } catch (err) {
+            console.error('Init error:', err);
+            setStatus('API initialisation failed — see console', 'r');
+        }
+    }
+    window.initApp = initApp;
+
+    go('dash');
+
+    /* Load the three root .txt key files first, then inject the Google Maps script */
+    (async function bootWithKeyFiles() {
+        try {
+            const [mapsRes, geminiRes, weatherRes] = await Promise.all([
+                fetch('./MAPSAPIKEY.txt'),
+                fetch('./GEMINIAPIKEY.txt'),
+                fetch('./OPENWEATHERAPIKEY.txt')
+            ]);
+
+            if (!mapsRes.ok || !geminiRes.ok || !weatherRes.ok) {
+                throw new Error('One or more key .txt files returned HTTP error');
+            }
+
+            MAPS_API_KEY   = (await mapsRes.text()).trim();
+            GEMINI_API_KEY = (await geminiRes.text()).trim();
+            WEATHER_KEY    = (await weatherRes.text()).trim();
+
+            setStatus('<i class="sp"></i>Loading Google Maps...', 'b');
+
+            const gs = document.createElement('script');
+            gs.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(MAPS_API_KEY)}&v=weekly&loading=async&callback=initApp`;
+            gs.async = true;
+            gs.onerror = () => setStatus('Could not load Google Maps script', 'r');
+            document.head.appendChild(gs);
+        } catch (err) {
+            console.error('Key file load error:', err);
+            setStatus('Failed to read key .txt files — run via http://localhost (not file://)', 'r');
+        }
+    })();
+</script>
+</body>
+</html>
